@@ -58,6 +58,8 @@ interface LayoutProps {
 export default function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showHeader, setShowHeader] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
   const location = useLocation();
   const { theme, toggleTheme } = useThemeStore();
   const { user, logout } = useAuthStore();
@@ -127,6 +129,28 @@ export default function Layout({ children }: LayoutProps) {
       navigate(`${location.pathname}${qs ? `?${qs}` : ""}`, { replace: true });
     }
   }, [openChat]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+
+      if (isDesktop) {
+        setShowHeader(true);
+        return;
+      }
+
+      if (currentScrollY > lastScrollY && currentScrollY > 50) {
+        setShowHeader(false);
+      } else {
+        setShowHeader(true);
+      }
+      setLastScrollY(currentScrollY);
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [lastScrollY]);
 
   return (
     <div className="min-h-screen bg-background overflow-x-hidden">
@@ -345,7 +369,12 @@ export default function Layout({ children }: LayoutProps) {
         onClick={handleMainAreaClick}
       >
         {/* Enhanced Header */}
-        <header className="sticky top-0 z-40 backdrop-blur-xl bg-white/80 dark:bg-gray-900/80 border-b border-gray-200/50 dark:border-gray-700/50 shadow-business">
+        <header
+          className={cn(
+            "sticky top-0 z-40 backdrop-blur-xl bg-white/80 dark:bg-gray-900/80 border-b border-gray-200/50 dark:border-gray-700/50 shadow-business transition-transform duration-300 ease-in-out",
+            !showHeader ? "-translate-y-full" : "translate-y-0",
+          )}
+        >
           <div className="flex items-center gap-6 px-6 py-4">
             <Button
               variant="ghost"
@@ -428,12 +457,23 @@ export default function Layout({ children }: LayoutProps) {
         </header>
 
         {/* Page content - mobile-optimized padding */}
-        <main className="p-4 pb-24 md:p-6 md:pb-6 overflow-x-hidden">
+        <main
+          className={cn(
+            "overflow-x-hidden transition-all duration-300",
+            "p-4 pb-24 md:p-6 md:pb-6",
+            !showHeader && "lg:hidden" ? "pb-6" : "",
+          )}
+        >
           {children}
         </main>
 
         {/* Mobile bottom navigation */}
-        <footer className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 lg:hidden">
+        <footer
+          className={cn(
+            "fixed inset-x-0 bottom-0 z-40 border-t border-gray-200/60 dark:border-gray-700/60 bg-white/90 dark:bg-gray-900/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 lg:hidden transition-transform duration-300 ease-in-out",
+            !showHeader ? "translate-y-full" : "translate-y-0",
+          )}
+        >
           <nav className="grid grid-cols-5 h-16">
             {[
               {
